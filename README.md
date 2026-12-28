@@ -68,6 +68,7 @@
 .bio[open] > summary::before { transform: rotate(90deg); }
 .markdown-body details.bio > summary:hover { color: #0066cc; background: #eff6ff; }
 .bio > summary:focus-visible { outline: 2px solid #0969da; }
+.markdown-body dl.profile dd a { overflow-wrap: anywhere; }
 </style>
 
 <details class="bio">
@@ -76,5 +77,6 @@
   <dt>名称：</dt><dd>lushu</dd>
   <dt>性别：</dt><dd>male</dd>
   <dt>位置：</dt><dd>深圳市南山区</dd>
+  <dt>邮箱：</dt><dd><a href="mailto:biolushu@163.com">biolushu@163.com</a></dd>
 </dl>
 </details>
