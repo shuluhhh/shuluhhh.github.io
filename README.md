@@ -17,7 +17,6 @@
   grid-template-columns: max-content 1fr;
   gap: 10px 8px;
   width: min(320px, 100%);
-  aspect-ratio: 1 / 1;
   align-content: start;
   padding: 20px;
   margin: 0;
