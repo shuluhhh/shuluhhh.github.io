@@ -68,7 +68,20 @@
 .bio[open] > summary::before { transform: rotate(90deg); }
 .markdown-body details.bio > summary:hover { color: #0066cc; background: #eff6ff; }
 .bio > summary:focus-visible { outline: 2px solid #0969da; }
-.markdown-body dl.profile dd a { overflow-wrap: anywhere; }
+.markdown-body dl.profile dd button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0366d6;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#copy-email:hover { text-decoration: underline; }
+#copy-status { display: block; font-size: 14px; color: #365b78; }
 </style>
 
 <details class="bio">
@@ -77,6 +90,32 @@
   <dt>名称：</dt><dd>lushu</dd>
   <dt>性别：</dt><dd>male</dd>
   <dt>位置：</dt><dd>深圳市南山区</dd>
-  <dt>邮箱：</dt><dd><a href="mailto:biolushu@163.com">biolushu@163.com</a></dd>
+  <dt>邮箱：</dt><dd><button type="button" id="copy-email" title="点击复制邮箱地址" aria-label="复制邮箱地址 biolushu@163.com">biolushu@163.com</button><span id="copy-status" role="status"></span></dd>
 </dl>
 </details>
+
+<script>
+(() => {
+  const button = document.getElementById('copy-email');
+  const status = document.getElementById('copy-status');
+  let timer;
+  button.addEventListener('click', async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(button.textContent.trim());
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(button);
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      if (!copied) {
+        status.textContent = '请手动复制选中的邮箱地址';
+        return;
+      }
+      selection.removeAllRanges();
+    }
+    status.textContent = '已复制';
+    timer = setTimeout(() => { status.textContent = ''; }, 1800);
+  });
+})();
+</script>
