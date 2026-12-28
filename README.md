@@ -45,11 +45,14 @@
   margin-top: -16px;
 }
 .markdown-body details.bio > summary {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: 66px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  margin-left: 0;
+  padding: 0 12px;
+  font: 300 20px/1.5 "Microsoft YaHei Light", "Microsoft YaHei", "PingFang SC", sans-serif;
   list-style: none;
   cursor: pointer;
   border-radius: 12px;
@@ -68,7 +71,7 @@
 </style>
 
 <details class="bio">
-<summary aria-label="个人信息" title="展开或收起个人信息"></summary>
+<summary aria-label="个人信息" title="展开或收起个人信息">个人信息</summary>
 <dl class="profile" lang="zh-CN">
   <dt>名称：</dt><dd>lushu</dd>
   <dt>性别：</dt><dd>male</dd>
