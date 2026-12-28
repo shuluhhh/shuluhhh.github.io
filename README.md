@@ -19,7 +19,18 @@
   width: min(320px, 100%);
   aspect-ratio: 1 / 1;
   align-content: start;
-  padding: 10px;
+  padding: 20px;
+  margin: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.9);
+  background:
+    linear-gradient(128deg, #ffffffd9, #ffffff38 48%, #ffffff80),
+    radial-gradient(ellipse at 95% 10%, #b8ddff99, transparent 68%),
+    radial-gradient(ellipse at 10% 100%, #dcd5ff80, transparent 66%),
+    #edf6ff66;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: 0 10px 28px #294d7814, 0 0 0 1px #477bad20, inset 0 2px 4px #fff;
   box-sizing: border-box;
   font: 300 20px/1.6 "Microsoft YaHei Light", "微软雅黑 Light", "Microsoft YaHei", "PingFang SC", sans-serif;
 }
@@ -29,10 +40,38 @@
   padding: 0;
   font: inherit;
 }
+.markdown-body details.bio {
+  width: min(320px, 100%);
+  margin-top: -16px;
+}
+.markdown-body details.bio > summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 66px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+  color: #42688d;
+}
+.bio > summary::-webkit-details-marker { display: none; }
+.bio > summary::before {
+  content: "";
+  border-block: 7px solid transparent;
+  border-left: 11px solid currentColor;
+  transition: transform .18s ease;
+}
+.bio[open] > summary::before { transform: rotate(90deg); }
+.markdown-body details.bio > summary:hover { color: #0066cc; background: #eff6ff; }
+.bio > summary:focus-visible { outline: 2px solid #0969da; }
 </style>
 
+<details class="bio">
+<summary aria-label="个人信息" title="展开或收起个人信息"></summary>
 <dl class="profile" lang="zh-CN">
   <dt>名称：</dt><dd>lushu</dd>
   <dt>性别：</dt><dd>male</dd>
   <dt>位置：</dt><dd>深圳市南山区</dd>
 </dl>
+</details>
