@@ -123,3 +123,82 @@
   });
 })();
 </script>
+
+<style>
+.markdown-body details.book {width:min(320px,100%);margin:20px auto}
+.book section{overflow:hidden;border:1px solid white;border-radius:20px;background:linear-gradient(135deg,#f9fcffdd,#e3f2ffbb,#f3efffaa);box-shadow:0 8px 24px #294d7817,0 0 0 1px #477bad24;backdrop-filter:blur(16px);font:300 16px/1.6 "Microsoft YaHei Light",sans-serif;color:#263e55}
+#messages{max-height:280px;overflow:auto;padding:16px;overscroll-behavior:contain}
+.book article{overflow-wrap:anywhere;white-space:pre-wrap}
+.book article+article{border-top:1px solid #41628022;margin-top:12px;padding-top:12px}
+.book header{display:flex;justify-content:space-between;gap:8px;color:#315f8a;font-weight:500}
+.book time,.book output,#older{font-size:13px;color:#496581}
+.book form{background:#ffffff91;border-top:1px solid #41628022;padding:12px 16px;display:grid;gap:8px}
+.book input,.book textarea{width:100%;box-sizing:border-box;background:transparent;border:0;font:inherit;color:inherit;padding:4px}
+.book textarea{resize:vertical;min-height:62px;border-top:1px solid #41628018}
+.book footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.book button{border:0;border-radius:12px;background:#2467a8;color:white;padding:7px 16px;cursor:pointer;font:inherit;flex:none}
+.book button:disabled{opacity:.55}
+#older{background:transparent;width:100%}
+</style>
+
+<details class="bio book">
+<summary>留言板</summary>
+<section aria-label="公开留言板">
+<div id="messages" tabindex="0"><button id="older" hidden>查看更早留言</button><div id="entries"></div></div>
+<form id="guestform">
+<input name="nickname" maxlength="20" placeholder="昵称（选填）" aria-label="昵称（选填）" />
+<textarea name="body" required maxlength="500" placeholder="留下你想说的话……" aria-label="留言内容"></textarea>
+<footer><output aria-live="polite">留言将公开显示</output><button type="submit">发送</button></footer>
+</form>
+</section>
+</details>
+
+<script>
+(() => {
+const endpoint='https://qowmquvogxqdnwyvzaed.supabase.co', key='sb_publishable_Xs52otJyMVfTd1RxBJBaRw_dmxPaOZ7';
+const book=document.querySelector('.book'), form=book.querySelector('form'), status=form.querySelector('output'), list=book.querySelector('#entries'), pane=book.querySelector('#messages'), older=book.querySelector('#older'), send=form.querySelector('button');
+let rows=[], busy=false;
+async function rpc(name,data){
+ const res=await fetch(endpoint+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw Error();
+ return res.json();
+}
+function render(){
+ list.replaceChildren();
+ if(!rows.length)list.textContent='还没有留言，来写第一条吧。';
+ for(const row of rows){
+ const item=document.createElement('article'), head=document.createElement('header'), time=document.createElement('time');
+ time.textContent=new Date(row.created_at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ head.append(row.nickname,time);item.append(head,row.body);list.append(item);
+ }
+}
+async function read(more=false){
+ if(busy)return;
+ busy=send.disabled=older.disabled=true;
+ try{
+ const height=pane.scrollHeight;
+ const page=await rpc('guest_list',{before_id:more?rows[0].id:null});
+ older.hidden=page.length<=20;
+ rows=page.slice(0,20).reverse().concat(more?rows:[]);
+ render();pane.scrollTop=more?pane.scrollHeight-height:pane.scrollHeight;
+ status.textContent='留言将公开显示';
+ }catch{status.textContent='读取失败，请收起后重试'}
+ finally{busy=send.disabled=older.disabled=false}
+}
+book.ontoggle=()=>{if(book.open)read()};
+older.onclick=()=>read(true);
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const body=form.elements.body.value.trim(), nickname=form.elements.nickname.value.trim();
+ if(busy)return;
+ if(!body){status.textContent='请输入留言';return}
+ busy=send.disabled=true;
+ form.elements.body.readOnly=true;
+ try{
+ const [row]=await rpc('guest_post',{msg:body,author:nickname});
+ rows.push(row);render();pane.scrollTop=pane.scrollHeight;form.elements.body.value='';status.textContent='留言已公开发布';
+ }catch{status.textContent='未确认发送结果，请稍后刷新查看'}
+ finally{busy=send.disabled=form.elements.body.readOnly=false}
+};
+})();
+</script>
