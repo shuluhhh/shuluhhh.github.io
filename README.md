@@ -138,30 +138,17 @@
 .book footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .book button{border:0;border-radius:12px;background:#2467a8;color:white;padding:7px 16px;cursor:pointer;font:inherit;flex:none}
 .book button:disabled{opacity:.55}
-#audience{font-size:13px;color:#496581}
-.book .modes{display:flex;gap:4px;padding:3px;background:#dceafe88;border-radius:12px;font-size:14px;color:#365b78}
-.book .modes label{cursor:pointer;position:relative}
-.book .modes input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
-.book .modes span{display:block;border-radius:9px;padding:5px 12px}
-.book .modes input:checked+span{background:white;color:#14599b;box-shadow:0 1px 5px #294d7825}
-.book .modes input:focus-visible+span{outline:2px solid #2467a8}
-#guestform [hidden]{display:none}
 #older{background:transparent;width:100%}
 </style>
 
 <details class="bio book">
 <summary>留言板</summary>
-<section aria-label="留言板">
+<section aria-label="公开留言板">
 <div id="messages" tabindex="0"><button id="older" hidden>查看更早留言</button><div id="entries"></div></div>
-<form id="guestform" autocomplete="off">
-<div class="modes" role="radiogroup" aria-label="留言可见范围">
-<label><input type="radio" name="visibility" value="private" checked /><span>匿名</span></label>
-<label><input type="radio" name="visibility" value="public" /><span>公开</span></label>
-</div>
-<div id="audience">仅站长可见，不提交昵称</div>
-<input hidden disabled name="nickname" maxlength="20" placeholder="昵称（选填）" aria-label="昵称（选填）" />
+<form id="guestform">
+<input name="nickname" maxlength="20" placeholder="昵称（选填）" aria-label="昵称（选填）" />
 <textarea name="body" required maxlength="500" placeholder="留下你想说的话……" aria-label="留言内容"></textarea>
-<footer><output aria-live="polite"></output><button type="submit">发送</button></footer>
+<footer><output aria-live="polite">留言将公开显示</output><button type="submit">发送</button></footer>
 </form>
 </section>
 </details>
@@ -194,42 +181,24 @@ async function read(more=false){
  older.hidden=page.length<=20;
  rows=page.slice(0,20).reverse().concat(more?rows:[]);
  render();pane.scrollTop=more?pane.scrollHeight-height:pane.scrollHeight;
- status.textContent='';
+ status.textContent='留言将公开显示';
  }catch{status.textContent='读取失败，请收起后重试'}
  finally{busy=send.disabled=older.disabled=false}
 }
-const radios=form.querySelectorAll('[name="visibility"]'), nick=form.elements.nickname, hint=document.getElementById('audience');
-function sync(){
- const secret=form.elements.visibility.value!=='public';
- nick.hidden=nick.disabled=secret;
- hint.textContent=secret?'仅站长可见，不提交昵称':'所有访客可见，昵称可选';
- status.textContent='';
-}
-radios.forEach(el=>el.onchange=sync);
-sync();
 book.ontoggle=()=>{if(book.open)read()};
 older.onclick=()=>read(true);
 form.onsubmit=async e=>{
  e.preventDefault();
- const body=form.elements.body.value.trim(), secret=form.elements.visibility.value!=='public';
+ const body=form.elements.body.value.trim(), nickname=form.elements.nickname.value.trim();
  if(busy)return;
  if(!body){status.textContent='请输入留言';return}
  busy=send.disabled=true;
  form.elements.body.readOnly=true;
- radios.forEach(el=>el.disabled=true);
- nick.readOnly=true;
- status.textContent='发送中…';
  try{
- if(secret){
-   if(await rpc('guest_private',{msg:body})!==true)throw Error();
-   form.elements.body.value='';
-   status.textContent='已匿名发送给站长';
-   return;
- }
- const [row]=await rpc('guest_post',{msg:body,author:nick.value.trim()});
+ const [row]=await rpc('guest_post',{msg:body,author:nickname});
  rows.push(row);render();pane.scrollTop=pane.scrollHeight;form.elements.body.value='';status.textContent='留言已公开发布';
  }catch{status.textContent='未确认发送结果，请稍后刷新查看'}
- finally{radios.forEach(el=>el.disabled=false);nick.readOnly=busy=send.disabled=form.elements.body.readOnly=false}
+ finally{busy=send.disabled=form.elements.body.readOnly=false}
 };
 })();
 </script>
