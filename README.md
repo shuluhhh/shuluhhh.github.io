@@ -41,7 +41,7 @@
 }
 .markdown-body details.bio {
   width: min(320px, 100%);
-  margin-top: -16px;
+  margin: 20px auto;
 }
 .markdown-body details.bio > summary {
   display: flex;
@@ -49,8 +49,13 @@
   gap: 10px;
   width: fit-content;
   min-height: 44px;
-  margin-left: 0;
-  padding: 0 12px;
+  margin: 0 auto 14px;
+  padding: 0 22px;
+  background: linear-gradient(115deg, #f2f8ffac, #d7ebff99 70%, #e9e5ff88);
+  border: 1px solid #ffffffdc;
+  box-shadow: 0 0 0 1px #477bad24, 0 5px 16px #294d7814, inset 0 1px 3px #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
   font: 300 20px/1.5 "Microsoft YaHei Light", "Microsoft YaHei", "PingFang SC", sans-serif;
   list-style: none;
   cursor: pointer;
@@ -65,7 +70,7 @@
   transition: transform .18s ease;
 }
 .bio[open] > summary::before { transform: rotate(90deg); }
-.markdown-body details.bio > summary:hover { color: #0066cc; background: #eff6ff; }
+.markdown-body details.bio > summary:hover { color: #0066cc; background-color: #dcefff99; }
 .bio > summary:focus-visible { outline: 2px solid #0969da; }
 .markdown-body dl.profile dd button {
   display: block;
