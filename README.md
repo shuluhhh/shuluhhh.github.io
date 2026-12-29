@@ -138,6 +138,15 @@
 .book footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .book button{border:0;border-radius:12px;background:#2467a8;color:white;padding:7px 16px;cursor:pointer;font:inherit;flex:none}
 .book button:disabled{opacity:.55}
+.book .action{background:transparent;color:#245e99;font-size:14px;padding:4px 0;margin-right:12px}
+.book .action:hover{text-decoration:underline}
+.book .branch{margin:6px 0 0 14px;padding-left:12px;border-left:2px solid #99bee480;font-size:15px}
+.book .branch .text{text-indent:1em}
+.book .branch header{flex-wrap:wrap}
+.book article{white-space:normal;overflow-wrap:anywhere}
+.book .text{white-space:pre-wrap}
+.book .replying{color:#365b78;font-size:14px;overflow-wrap:anywhere}
+.book [hidden]{display:none!important}
 #older{background:transparent;width:100%}
 </style>
 
@@ -163,21 +172,72 @@ async function rpc(name,data){
  if(!res.ok)throw Error();
  return res.json();
 }
+let target=null;
+const el=t=>document.createElement(t);
+function action(label,fn){
+ const b=el('button');b.type='button';b.className='action';b.textContent=label;b.onclick=fn;return b;
+}
+const banner=el('div');banner.className='replying';banner.hidden=true;form.prepend(banner);
+function choose(root,row){
+ if(busy)return;
+ target=root?{root,row}:null;
+ banner.hidden=!root;
+ send.textContent=root?'发送回复':'发送';
+ if(root){
+ banner.replaceChildren('回复 '+row.nickname+'　',action('取消',()=>choose(null)));
+ form.elements.body.focus();
+ }
+}
+function entry(root,row){
+ const item=el('article'), head=el('header'), time=el('time'), text=el('div');
+ time.textContent=new Date(row.created_at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ head.append(row.nickname,time);
+ text.className='text';text.textContent=(row.recipient?'回复 '+row.recipient+'：':'')+row.body;
+ item.append(head,text,action('回复',()=>choose(root,row)));
+ return item;
+}
+async function expand(root,more=false){
+ if(root.loading)return;
+ root.loading=true;
+ try{
+ const page=await rpc('reply_list',{thread:root.id,before_id:more?root.children[0].id:null});
+ root.more=page.length>20;
+ root.children=page.slice(0,20).reverse().concat(more?root.children:[]);
+ root.open=true;
+ if(!root.more)root.total=root.children.length;
+ render();
+ }catch{status.textContent='回复加载失败，请重试'}
+ finally{root.loading=false}
+}
 function render(){
+ const y=pane.scrollTop;
  list.replaceChildren();
  if(!rows.length)list.textContent='还没有留言，来写第一条吧。';
  for(const row of rows){
- const item=document.createElement('article'), head=document.createElement('header'), time=document.createElement('time');
- time.textContent=new Date(row.created_at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
- head.append(row.nickname,time);item.append(head,row.body);list.append(item);
+ const item=entry(row,row);
+ if(row.total){
+ const toggle=action(row.open?'收起回复':'查看 '+row.total+' 条回复',()=>{
+ if(row.open){row.open=false;render()}else expand(row);
+ });
+ toggle.setAttribute('aria-expanded',String(!!row.open));item.append(toggle);
+ if(row.open){
+ const branch=el('div');branch.className='branch';
+ if(row.more)branch.append(action('更早的回复',()=>expand(row,true)));
+ for(const reply of row.children)branch.append(entry(row,reply));
+ if(row.children.length>3)branch.append(action('收起回复',()=>{row.open=false;render();list.children[rows.indexOf(row)]?.scrollIntoView({block:'nearest'})}));
+ item.append(branch);
  }
+ }
+ list.append(item);
+ }
+ pane.scrollTop=y;
 }
 async function read(more=false){
  if(busy)return;
  busy=send.disabled=older.disabled=true;
  try{
  const height=pane.scrollHeight;
- const page=await rpc('guest_list',{before_id:more?rows[0].id:null});
+ const page=await rpc('thread_list',{before_id:more?rows[0].id:null});
  older.hidden=page.length<=20;
  rows=page.slice(0,20).reverse().concat(more?rows:[]);
  render();pane.scrollTop=more?pane.scrollHeight-height:pane.scrollHeight;
@@ -185,7 +245,7 @@ async function read(more=false){
  }catch{status.textContent='读取失败，请收起后重试'}
  finally{busy=send.disabled=older.disabled=false}
 }
-book.ontoggle=()=>{if(book.open)read()};
+book.ontoggle=()=>{if(book.open&&!target)read()};
 older.onclick=()=>read(true);
 form.onsubmit=async e=>{
  e.preventDefault();
@@ -195,6 +255,18 @@ form.onsubmit=async e=>{
  busy=send.disabled=true;
  form.elements.body.readOnly=true;
  try{
+ if(target){
+ const {root,row}=target;
+ await rpc('reply_post',{thread:root.id,target:row===root?null:row.id,author:nickname,msg:body});
+ root.total=(root.total||0)+1;
+ form.elements.body.value='';
+ target=null;banner.hidden=true;send.textContent='发送';
+ status.textContent='回复已公开发布';
+ render();await expand(root);
+ const parent=list.children[rows.indexOf(root)];
+ parent?.querySelector('.branch article:last-of-type')?.scrollIntoView({block:'nearest'});
+ return;
+ }
  const [row]=await rpc('guest_post',{msg:body,author:nickname});
  rows.push(row);render();pane.scrollTop=pane.scrollHeight;form.elements.body.value='';status.textContent='留言已公开发布';
  }catch{status.textContent='未确认发送结果，请稍后刷新查看'}
